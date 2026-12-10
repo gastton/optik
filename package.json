@@ -1,0 +1,39 @@
+{
+  "name": "optik",
+  "private": true,
+  "description": "Sitio web de Optik con probador virtual de lentes (Try-On)",
+  "type": "module",
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @optik/web dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs}": [
+      "eslint --max-warnings=0 --fix",
+      "prettier --write"
+    ],
+    "*.{astro,json,md,yml,yaml,css}": "prettier --write"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.2",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
+  }
+}

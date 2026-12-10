@@ -1,0 +1,6 @@
+{
+  "name": "@optik/e2e",
+  "private": true,
+  "type": "module",
+  "description": "Tests E2E con Playwright (OPK-7)"
+}
