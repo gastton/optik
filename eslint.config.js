@@ -9,6 +9,8 @@ export default tseslint.config(
       '**/dist/**',
       '**/.astro/**',
       '**/coverage/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
       'Docs/**',
       'poc/**',
     ],
