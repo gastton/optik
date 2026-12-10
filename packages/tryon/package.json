@@ -1,0 +1,14 @@
+{
+  "name": "@optik/tryon",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

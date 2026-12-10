@@ -1,0 +1,37 @@
+# Optik
+
+Sitio web de una óptica con probador virtual de lentes (Try-On) que corre en el navegador.
+Épica en Jira: [OPK-4](https://luontek.atlassian.net/browse/OPK-4).
+
+## Arranque local
+
+Requisitos: Node 24 (`.nvmrc`) y pnpm 12.
+
+1. `git clone https://github.com/gastton/optik.git && cd optik`
+2. `pnpm install`
+3. `pnpm dev` y abrir http://localhost:4321/optik
+
+## Estructura
+
+| Carpeta          | Qué contiene                                          |
+| ---------------- | ----------------------------------------------------- |
+| `apps/web`       | Sitio en Astro, publicado en `www.luontek.com/optik`  |
+| `packages/tryon` | Motor del probador: seguimiento facial, pose y render |
+| `packages/db`    | Esquema y acceso a la base de datos                   |
+| `e2e`            | Tests de punta a punta con Playwright                 |
+
+## Scripts
+
+| Comando          | Qué hace                                            |
+| ---------------- | --------------------------------------------------- |
+| `pnpm dev`       | Levanta el sitio en modo desarrollo                 |
+| `pnpm build`     | Compila todos los paquetes                          |
+| `pnpm typecheck` | Chequea tipos (TypeScript estricto y `astro check`) |
+| `pnpm lint`      | ESLint sin advertencias permitidas                  |
+| `pnpm format`    | Formatea con Prettier                               |
+
+## Commits
+
+Cada commit pasa por lint-staged (ESLint + Prettier) y commitlint con
+[commits convencionales](https://www.conventionalcommits.org/es/): `tipo(OPK-n): descripción`,
+por ejemplo `feat(OPK-11): cámara y detección facial`.
