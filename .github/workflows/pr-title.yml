@@ -1,0 +1,33 @@
+name: Título del PR
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  titulo:
+    name: Título con clave OPK y formato convencional
+    runs-on: ubuntu-latest
+    # El PR de release que abre release-please no lleva ticket.
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    steps:
+      - name: Formato convencional
+        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          requireScope: true
+          subjectPattern: ^.+$
+
+      - name: Clave OPK en el scope
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          re='^[a-z]+\(OPK-[0-9]+\)!?: .+'
+          if [[ ! "$TITLE" =~ $re ]]; then
+            echo "::error::El título tiene que ser 'tipo(OPK-n): descripción'. Recibido: $TITLE"
+            exit 1
+          fi

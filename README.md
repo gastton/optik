@@ -43,3 +43,10 @@ por ejemplo `feat(OPK-11): cámara y detección facial`.
 (falla por debajo del 80%) y build. En paralelo, el job `e2e` corre Playwright en Desktop Chrome,
 Desktop Safari, Pixel 7 e iPhone 15 con chequeo de accesibilidad (axe); si falla, sube capturas y
 trazas como artefacto. El reporte de cobertura se publica como comentario en el PR.
+
+El workflow `Título del PR` exige que el título del PR siga `tipo(OPK-n): descripción`. Cada PR
+usa la plantilla de `.github/pull_request_template.md` con la definición de terminado y
+`CODEOWNERS` pide la revisión del dueño del proyecto.
+
+Al mergear a `main`, release-please mantiene abierto un PR de release que actualiza `CHANGELOG.md`
+y la versión según los commits convencionales; al mergear ese PR se crea el tag y el release.
