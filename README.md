@@ -27,6 +27,7 @@ Requisitos: Node 24 (`.nvmrc`) y pnpm 12.
 | `pnpm dev`       | Levanta el sitio en modo desarrollo                 |
 | `pnpm build`     | Compila todos los paquetes                          |
 | `pnpm typecheck` | Chequea tipos (TypeScript estricto y `astro check`) |
+| `pnpm test:e2e`  | Tests E2E con Playwright en 4 proyectos + axe       |
 | `pnpm lint`      | ESLint sin advertencias permitidas                  |
 | `pnpm format`    | Formatea con Prettier                               |
 
@@ -39,4 +40,6 @@ por ejemplo `feat(OPK-11): cámara y detección facial`.
 ## CI
 
 `.github/workflows/ci.yml` corre en cada PR y en `main`: lint, formato, tipos, tests con cobertura
-(falla por debajo del 80%) y build. El reporte de cobertura se publica como comentario en el PR.
+(falla por debajo del 80%) y build. En paralelo, el job `e2e` corre Playwright en Desktop Chrome,
+Desktop Safari, Pixel 7 e iPhone 15 con chequeo de accesibilidad (axe); si falla, sube capturas y
+trazas como artefacto. El reporte de cobertura se publica como comentario en el PR.

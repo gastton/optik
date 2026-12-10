@@ -2,5 +2,15 @@
   "name": "@optik/e2e",
   "private": true,
   "type": "module",
-  "description": "Tests E2E con Playwright (OPK-7)"
+  "description": "Tests E2E con Playwright (OPK-7)",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "^24.19.4",
+    "typescript": "6.0.3"
+  }
 }

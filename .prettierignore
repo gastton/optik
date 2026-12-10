@@ -4,3 +4,5 @@ poc/
 **/dist/
 **/.astro/
 coverage/
+**/playwright-report/
+**/test-results/
