@@ -1,0 +1,28 @@
+# Dependencias y builds
+node_modules/
+dist/
+.astro/
+coverage/
+*.tsbuildinfo
+
+# Entorno
+.env
+.env.*
+!.env.example
+
+# Sistema / editores
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Documentación interna (propuesta comercial): no se publica en el repo público
+Docs/
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+
+# Assets de MediaPipe generados en el setup
+**/public/mediapipe/
