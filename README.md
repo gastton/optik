@@ -35,3 +35,8 @@ Requisitos: Node 24 (`.nvmrc`) y pnpm 12.
 Cada commit pasa por lint-staged (ESLint + Prettier) y commitlint con
 [commits convencionales](https://www.conventionalcommits.org/es/): `tipo(OPK-n): descripción`,
 por ejemplo `feat(OPK-11): cámara y detección facial`.
+
+## CI
+
+`.github/workflows/ci.yml` corre en cada PR y en `main`: lint, formato, tipos, tests con cobertura
+(falla por debajo del 80%) y build. El reporte de cobertura se publica como comentario en el PR.

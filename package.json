@@ -11,6 +11,8 @@
     "dev": "pnpm --filter @optik/web dev",
     "build": "pnpm -r --if-present build",
     "typecheck": "pnpm -r --if-present typecheck",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -27,6 +29,7 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "husky": "9.1.7",
@@ -34,6 +37,7 @@
     "prettier": "3.10.2",
     "prettier-plugin-astro": "^1.1.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.75.0"
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
   }
 }
