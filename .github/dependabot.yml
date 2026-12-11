@@ -30,5 +30,6 @@ updates:
     commit-message:
       prefix: 'ci(deps)'
     groups:
-      actions:
+      actions-minor-patch:
         patterns: ['*']
+        update-types: [minor, patch]
