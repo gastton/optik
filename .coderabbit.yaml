@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json
+# Configuración de CodeRabbit para Optik (OPK-9).
+language: es-AR
+tone_instructions: 'Revisá en español rioplatense, directo y breve. Priorizá bugs, seguridad y rendimiento en móviles.'
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  in_progress_fortune: false
+  assess_linked_issues: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - '!pnpm-lock.yaml'
+    - '!**/dist/**'
+    - '!**/public/mediapipe/**'
+    - '!CHANGELOG.md'
+  path_instructions:
+    - path: 'packages/tryon/**/*.ts'
+      instructions: >-
+        Código del probador virtual que corre por frame en el navegador. Marcá asignaciones
+        innecesarias dentro del loop de render, fugas de recursos de cámara, WebGL o workers, y
+        cálculos de pose sin tests.
+    - path: '**/*.test.ts'
+      instructions: 'Verificá que los tests cubran casos borde y no dependan del orden de ejecución.'
+    - path: '.github/workflows/**'
+      instructions: >-
+        Las actions de terceros van fijadas por SHA con el tag en un comentario. Permisos mínimos
+        y nada de interpolar datos del PR directamente en `run:`.
+    - path: 'e2e/**'
+      instructions: 'Tests de Playwright: preferí locators accesibles (getByRole) y evitá esperas fijas.'
+
+chat:
+  auto_reply: true
