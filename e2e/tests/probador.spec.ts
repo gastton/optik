@@ -40,6 +40,8 @@ test.describe('probador', () => {
         (window as unknown as { __stream: MediaStream }).__stream = stream;
         return stream;
       };
+      // WebKit headless no siempre reproduce un stream de canvas; acá importa la limpieza, no el video.
+      HTMLMediaElement.prototype.play = () => Promise.resolve();
     });
     // El script del worker no llega: el navegador emite `error` en el worker.
     await page.route(/tracker\.worker/, (route) => route.abort());
