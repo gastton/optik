@@ -60,3 +60,7 @@ y la versión según los commits convencionales; al mergear ese PR se crea el ta
 - **CodeQL** analiza JavaScript/TypeScript y los workflows con la configuración por defecto de
   GitHub.
 - **Secret scanning** con push protection bloquea pushes que contienen credenciales.
+
+## Decisiones de arquitectura
+
+Las decisiones técnicas se registran como ADR en [`docs/adr/`](docs/adr/README.md).

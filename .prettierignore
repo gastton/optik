@@ -1,5 +1,5 @@
 pnpm-lock.yaml
-Docs/
+_privado/
 poc/
 **/dist/
 **/.astro/
