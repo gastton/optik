@@ -10,7 +10,7 @@ import {
   type Transform,
   type Vec3,
 } from './mat4';
-import { OneEuroVec, type OneEuroParams } from './one-euro';
+import { OneEuro, OneEuroVec, type OneEuroParams } from './one-euro';
 
 export interface HeadAngles {
   /** Giro a los costados en radianes; positivo hacia +x de la cámara. */
@@ -57,7 +57,7 @@ export const DEFAULT_SMOOTHING = {
 export class PoseSmoother {
   readonly #pos: OneEuroVec;
   readonly #rot: OneEuroVec;
-  readonly #scale: OneEuroVec;
+  readonly #scale: OneEuro;
   readonly #maxGap: number;
   #lastQ: Quat | null = null;
   #lastT: number | null = null;
@@ -70,7 +70,7 @@ export class PoseSmoother {
   }: PoseSmootherOptions = {}) {
     this.#pos = new OneEuroVec(3, position);
     this.#rot = new OneEuroVec(4, rotation);
-    this.#scale = new OneEuroVec(1, scale);
+    this.#scale = new OneEuro(scale);
     this.#maxGap = maxGapSeconds;
   }
 
@@ -91,7 +91,7 @@ export class PoseSmoother {
     const q = alignHemisphere(raw.quaternion, this.#lastQ);
     const position = this.#pos.filter(raw.position, tSeconds) as Vec3;
     const quaternion = normalizeQuat(this.#rot.filter(q, tSeconds));
-    const [scale = raw.scale] = this.#scale.filter([raw.scale], tSeconds);
+    const scale = this.#scale.filter(raw.scale, tSeconds);
     this.#lastQ = quaternion;
     return { position, quaternion, scale, matrix: compose({ position, quaternion, scale }) };
   }

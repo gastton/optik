@@ -22,17 +22,20 @@ export function projectFrame(
   aspect: number,
 ): ProjectedFrame | null {
   const p = (v: Vec3) => projectToImage(transformPoint(poseMatrix, v), aspect);
-  const front = geometry.front.map(p);
+  const [f0, f1, f2, f3] = geometry.front;
+  const tl = p(f0);
+  const tr = p(f1);
+  const br = p(f2);
+  const bl = p(f3);
   const center = p(geometry.center);
-  const hinges = geometry.hinges.map(p);
-  const ends = geometry.templeEnds.map(p);
-  const all = [...front, center, ...hinges, ...ends];
-  if (all.some((pt) => pt === null)) return null;
-  const [h0, h1] = hinges as [Point2D, Point2D];
-  const [e0, e1] = ends as [Point2D, Point2D];
+  const h0 = p(geometry.hinges[0]);
+  const h1 = p(geometry.hinges[1]);
+  const e0 = p(geometry.templeEnds[0]);
+  const e1 = p(geometry.templeEnds[1]);
+  if (!tl || !tr || !br || !bl || !center || !h0 || !h1 || !e0 || !e1) return null;
   return {
-    front: front as ProjectedFrame['front'],
-    center: center as Point2D,
+    front: [tl, tr, br, bl],
+    center,
     temples: [
       [h0, e0],
       [h1, e1],
@@ -58,22 +61,23 @@ export function drawFrameOutline(
   height: number,
   { color = '#ff5a36', lineWidth = 3 }: OutlineOptions = {},
 ): void {
-  const px = ([x, y]: Point2D): Point2D => [x * width, y * height];
+  // Sin arrays intermedios: esto corre en cada cuadro.
   ctx.strokeStyle = color;
   ctx.lineWidth = lineWidth;
   ctx.beginPath();
-  frame.front.forEach((pt, i) => {
-    const [x, y] = px(pt);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
+  const [tl, tr, br, bl] = frame.front;
+  ctx.moveTo(tl[0] * width, tl[1] * height);
+  ctx.lineTo(tr[0] * width, tr[1] * height);
+  ctx.lineTo(br[0] * width, br[1] * height);
+  ctx.lineTo(bl[0] * width, bl[1] * height);
   ctx.closePath();
   for (const [from, to] of frame.temples) {
-    ctx.moveTo(...px(from));
-    ctx.lineTo(...px(to));
+    ctx.moveTo(from[0] * width, from[1] * height);
+    ctx.lineTo(to[0] * width, to[1] * height);
   }
   // Cruz chica en el centro de la línea de los ojos.
-  const [cx, cy] = px(frame.center);
+  const cx = frame.center[0] * width;
+  const cy = frame.center[1] * height;
   ctx.moveTo(cx - 6, cy);
   ctx.lineTo(cx + 6, cy);
   ctx.moveTo(cx, cy - 6);

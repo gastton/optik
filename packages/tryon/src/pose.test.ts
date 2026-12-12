@@ -54,6 +54,23 @@ describe('PoseSmoother', () => {
     expect(headAngles(flipped.quaternion).yaw).toBeCloseTo(deg(20), 5);
   });
 
+  it('mantiene la continuidad cuando decompose cambia de hemisferio (giro de -119° a -121°)', () => {
+    // Cerca de 120°, quatFromRotation cambia de rama y devuelve el signo opuesto: sin
+    // alignHemisphere el filtro promediaría q y -q y la rotación saltaría.
+    const s = new PoseSmoother();
+    const yaws: number[] = [];
+    for (let i = 0; i <= 10; i++) {
+      const angle = deg(i % 2 === 0 ? -119 : -121);
+      yaws.push(
+        headAngles(s.update(headMatrix(axisAngle([0, 1, 0], angle)), i / 30).quaternion).yaw,
+      );
+    }
+    for (const yaw of yaws) {
+      expect(yaw).toBeGreaterThan(deg(-122));
+      expect(yaw).toBeLessThan(deg(-118));
+    }
+  });
+
   it('sigue un giro de cabeza sin quedarse muy atrás', () => {
     const s = new PoseSmoother();
     let yaw = 0;

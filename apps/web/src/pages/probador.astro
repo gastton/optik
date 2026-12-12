@@ -211,13 +211,15 @@ const title = 'Probador virtual · Optik';
         nextFrame();
         if (current.busy || video.readyState < 2) return;
         try {
-          const pending = current.detectFrame(await createImageBitmap(video), performance.now());
+          // Instante de captura: el suavizado usa el intervalo entre cuadros, no la latencia del worker.
+          const capturedAt = performance.now();
+          const pending = current.detectFrame(await createImageBitmap(video), capturedAt);
           if (!pending) return;
           const result = await pending;
           if (current !== tracker) return;
           detFps.tick(performance.now());
           inferenceMs = inferenceMs * 0.9 + result.ms * 0.1;
-          draw(result.found ? result : null, performance.now() / 1000);
+          draw(result.found ? result : null, capturedAt / 1000);
           if (!result.found) say('Mirá a la cámara para que detectemos tu cara.');
           else if (status.textContent) say('');
         } catch (err) {
@@ -237,10 +239,9 @@ const title = 'Probador virtual · Optik';
           color: 'rgba(62, 230, 196, 0.7)',
           size: 1.5,
         });
-        if (!result?.matrix) {
-          smoother.reset();
-          return;
-        }
+        // Sin cara no se dibuja el armazón, pero se conserva el suavizado: si vuelve enseguida no
+        // salta, y si tarda más de 0,5 s PoseSmoother arranca de cero solo.
+        if (!result?.matrix) return;
         const pose = smoother.update(result.matrix, tSeconds);
         const frame = projectFrame(geometry, pose.matrix, width / height);
         if (frame) drawFrameOutline(ctx, frame, width, height);
