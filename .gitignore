@@ -17,7 +17,11 @@ coverage/
 !.vscode/extensions.json
 
 # Documentación interna (propuesta comercial): no se publica en el repo público
-Docs/
+# Documentación privada (propuesta comercial, referencias): no se sube al repo público.
+_privado/
+# Ubicación anterior de esa documentación. Solo los .md sueltos, para no tapar docs/adr/
+# en sistemas que no distinguen mayúsculas.
+/Docs/*.md
 
 # Playwright
 playwright-report/
