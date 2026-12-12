@@ -1,6 +1,6 @@
 ---
-// Probador virtual. Por ahora (OPK-11) solo cámara + puntos de la cara y medidor de FPS;
-// el armazón llega en OPK-13 y la interfaz definitiva en OPK-14.
+// Probador virtual de la PoC: cámara, seguimiento de la cara y armazón 2.5D con Three.js.
+// La interfaz definitiva llega en el ticket de la UI mínima.
 const title = 'Probador virtual · Optik';
 ---
 
@@ -74,6 +74,33 @@ const title = 'Probador virtual · Optik';
         gap: 0.4rem;
         align-items: center;
       }
+      .frames {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        border: 0;
+        padding: 0;
+        margin: 0 0 1rem;
+      }
+      .frames legend {
+        padding: 0;
+        margin-bottom: 0.4rem;
+        font-weight: 600;
+      }
+      .frames label {
+        display: inline-flex;
+        gap: 0.4rem;
+        align-items: center;
+        padding: 0.4rem 0.8rem;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .frames label:has(input:checked) {
+        background: #0b5cad;
+        border-color: #0b5cad;
+        color: #fff;
+      }
       .fps {
         font-family: ui-monospace, monospace;
         font-size: 0.9rem;
@@ -84,7 +111,7 @@ const title = 'Probador virtual · Optik';
     <main>
       <h1>Probador virtual</h1>
       <p>
-        Activá la cámara para ver el seguimiento de tu cara. La imagen no sale de tu dispositivo.
+        Activá la cámara y elegí un armazón para probártelo. La imagen no sale de tu dispositivo.
       </p>
 
       <div class="controls">
@@ -94,16 +121,21 @@ const title = 'Probador virtual · Optik';
         <span
           id="fps"
           class="fps"
-          title="Detección por segundo · tiempo de inferencia · procesador"
+          title="Cuadros por segundo · inferencia · render · procesador"
         ></span>
         <label class="toggle">
           <input id="showPoints" type="checkbox" checked /> Puntos de la cara
         </label>
       </div>
+      <fieldset class="frames" id="frames">
+        <legend>Armazón</legend>
+      </fieldset>
       <p id="status" class="status" role="status" aria-live="polite"></p>
 
       <div class="stage" id="stage" hidden>
         <video id="video" autoplay muted playsinline></video>
+        <canvas id="picture" aria-hidden="true"></canvas>
+        <canvas id="glasses" aria-hidden="true"></canvas>
         <canvas id="overlay" aria-hidden="true"></canvas>
       </div>
     </main>
@@ -116,12 +148,14 @@ const title = 'Probador virtual · Optik';
         cameraErrorMessage,
         createTrackerWorker,
         PoseSmoother,
-        drawFrameOutline,
+        TryOnScene,
+        createTryOnRenderer,
         drawLandmarks,
-        frameGeometry,
         openCamera,
-        projectFrame,
+        parseCatalog,
         stopCamera,
+        type CatalogFrame,
+        type TryOnRenderer,
       } from '@optik/tryon';
 
       const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -131,24 +165,91 @@ const title = 'Probador virtual · Optik';
       const stage = $<HTMLDivElement>('stage');
       const video = $<HTMLVideoElement>('video');
       const canvas = $<HTMLCanvasElement>('overlay');
+      // Muestra el cuadro que analizó el modelo, no el video en vivo: así el anteojo y la cara
+      // son del mismo instante y no se ve un retraso al mover la cabeza.
+      const picture = $<HTMLCanvasElement>('picture');
+      const pictureCtx = picture.getContext('2d');
       const ctx = canvas.getContext('2d');
       const showPoints = $<HTMLInputElement>('showPoints');
+      const framesBox = $<HTMLFieldSetElement>('frames');
+      const glCanvas = $<HTMLCanvasElement>('glasses');
 
-      // Armazón de prueba (OPT-001 del spike). El catálogo y el render 2.5D llegan en OPK-13.
-      const geometry = frameGeometry({ ancho_mm: 140, patilla_mm: 145, aspect: 600 / 1400 });
       const smoother = new PoseSmoother();
+      const tryon = new TryOnScene();
+      let renderer: TryOnRenderer | null = null;
 
       const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const asset = (path: string) => new URL(`${base}/mediapipe/${path}`, location.href).href;
+      const catalogUrl = (path: string) => new URL(`${base}/catalogo/${path}`, location.href).href;
 
       const detFps = new FpsMeter();
       let inferenceMs = 0;
+      let renderMs = 0;
       let delegate = '';
       let tracker: FaceTracker | null = null;
       let stream: MediaStream | null = null;
       let fpsTimer: ReturnType<typeof setInterval> | undefined;
+      let shown: ImageBitmap | null = null;
 
       const say = (text: string) => (status.textContent = text);
+
+      // ---- Catálogo y armazón activo ----
+      let frames: CatalogFrame[] = [];
+      let loading = 0; // descarta cargas viejas si se cambia rápido de armazón
+
+      async function loadCatalog() {
+        try {
+          const res = await fetch(catalogUrl('catalogo.json'));
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          frames = parseCatalog(await res.json()).armazones;
+        } catch (err) {
+          console.error('[probador] catálogo', err);
+          say('No se pudo cargar el catálogo de armazones.');
+          return;
+        }
+        frames.forEach((f, i) => {
+          const label = document.createElement('label');
+          const input = document.createElement('input');
+          input.type = 'radio';
+          input.name = 'frame';
+          input.value = f.sku;
+          input.checked = i === 0;
+          label.append(input, ` ${f.nombre}`);
+          framesBox.append(label);
+        });
+      }
+
+      async function selectFrame(sku: string) {
+        const frame = frames.find((f) => f.sku === sku);
+        if (!frame || !renderer) return;
+        const id = ++loading;
+        try {
+          const textures = await renderer.loadTextures(
+            catalogUrl(frame.frente),
+            catalogUrl(frame.patilla),
+          );
+          if (id !== loading) {
+            textures.front.dispose();
+            textures.temple.dispose();
+            return;
+          }
+          tryon.setFrame(frame, textures);
+          renderer.render(tryon);
+        } catch (err) {
+          console.error('[probador] armazón', err);
+          say(`No se pudo cargar el armazón ${frame.nombre}.`);
+        }
+      }
+
+      const checkedSku = () =>
+        framesBox.querySelector<HTMLInputElement>('input:checked')?.value ?? frames[0]?.sku ?? '';
+
+      framesBox.addEventListener('change', () => void selectFrame(checkedSku()));
+
+      function resizeRenderer() {
+        renderer?.resize(glCanvas.clientWidth, glCanvas.clientHeight);
+      }
+      new ResizeObserver(resizeRenderer).observe(stage);
       const TRACKING_ERROR = 'No se pudo cargar el seguimiento facial. Volvé a intentar.';
 
       /** Libera cámara y worker y deja la página lista para reintentar. */
@@ -159,8 +260,13 @@ const title = 'Probador virtual · Optik';
         stream = null;
         video.srcObject = null;
         smoother.reset();
+        tryon.setPose(null);
+        tryon.clearFrame();
+        renderer?.dispose();
+        renderer = null;
         clearInterval(fpsTimer);
         ctx?.clearRect(0, 0, canvas.width, canvas.height);
+        pictureCtx?.clearRect(0, 0, picture.width, picture.height);
         fpsOut.textContent = '';
         stage.hidden = true;
         startBtn.hidden = false;
@@ -179,9 +285,19 @@ const title = 'Probador virtual · Optik';
         }
         stage.hidden = false;
         stage.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+        canvas.width = picture.width = video.videoWidth;
+        canvas.height = picture.height = video.videoHeight;
         startBtn.hidden = true;
+        tryon.setAspect(video.videoWidth / video.videoHeight);
+        try {
+          renderer = createTryOnRenderer(glCanvas);
+        } catch (err) {
+          console.error('[probador] WebGL', err);
+          reset('Tu navegador no puede mostrar el armazón en 3D (WebGL no disponible).');
+          return;
+        }
+        resizeRenderer();
+        void selectFrame(checkedSku());
 
         say('Cargando el seguimiento facial…');
         try {
@@ -213,10 +329,19 @@ const title = 'Probador virtual · Optik';
         try {
           // Instante de captura: el suavizado usa el intervalo entre cuadros, no la latencia del worker.
           const capturedAt = performance.now();
-          const pending = current.detectFrame(await createImageBitmap(video), capturedAt);
+          const analyzed = await createImageBitmap(video);
+          // Copia del mismo cuadro para mostrar: el original se transfiere al worker.
+          shown?.close();
+          shown = await createImageBitmap(analyzed);
+          const pending = current.detectFrame(analyzed, capturedAt);
           if (!pending) return;
           const result = await pending;
           if (current !== tracker) return;
+          if (shown && pictureCtx) {
+            pictureCtx.drawImage(shown, 0, 0, picture.width, picture.height);
+            shown.close();
+            shown = null;
+          }
           detFps.tick(performance.now());
           inferenceMs = inferenceMs * 0.9 + result.ms * 0.1;
           draw(result.found ? result : null, capturedAt / 1000);
@@ -239,19 +364,21 @@ const title = 'Probador virtual · Optik';
           color: 'rgba(62, 230, 196, 0.7)',
           size: 1.5,
         });
-        // Sin cara no se dibuja el armazón, pero se conserva el suavizado: si vuelve enseguida no
+        // Sin cara se esconde el armazón, pero se conserva el suavizado: si vuelve enseguida no
         // salta, y si tarda más de 0,5 s PoseSmoother arranca de cero solo.
-        if (!result?.matrix) return;
-        const pose = smoother.update(result.matrix, tSeconds);
-        const frame = projectFrame(geometry, pose.matrix, width / height);
-        if (frame) drawFrameOutline(ctx, frame, width, height);
+        tryon.setPose(result?.matrix ? smoother.update(result.matrix, tSeconds).matrix : null);
+        if (!renderer) return;
+        const t0 = performance.now();
+        renderer.render(tryon);
+        renderMs = renderMs * 0.9 + (performance.now() - t0) * 0.1;
       }
 
       function showFps() {
-        fpsOut.textContent = `${detFps.value(performance.now()).toFixed(0)} fps · ${inferenceMs.toFixed(0)} ms · ${delegate}`;
+        fpsOut.textContent = `${detFps.value(performance.now()).toFixed(0)} fps · ${inferenceMs.toFixed(0)} ms · ${renderMs.toFixed(1)} ms · ${delegate}`;
       }
 
       startBtn.addEventListener('click', start);
+      void loadCatalog();
     </script>
   </body>
 </html>
