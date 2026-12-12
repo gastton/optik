@@ -1,6 +1,6 @@
 {
   "name": "optik",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Sitio web de Optik con probador virtual de lentes (Try-On)",
   "type": "module",
