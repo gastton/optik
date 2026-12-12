@@ -6,3 +6,8 @@ export * from './fps';
 export * from './overlay';
 export * from './protocol';
 export * from './tracker';
+export * from './fit';
+export * from './frame-outline';
+export * from './mat4';
+export * from './one-euro';
+export * from './pose';
