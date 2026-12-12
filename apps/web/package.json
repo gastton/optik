@@ -3,12 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "assets": "node ../../packages/tryon/scripts/setup-assets.mjs public/mediapipe",
+    "dev": "pnpm assets && astro dev",
+    "build": "pnpm assets && astro build",
     "preview": "astro preview",
     "typecheck": "astro check"
   },
   "dependencies": {
+    "@optik/tryon": "workspace:*",
     "astro": "7.4.14"
   },
   "devDependencies": {

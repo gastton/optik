@@ -11,6 +11,11 @@ Requisitos: Node 24 (`.nvmrc`) y pnpm 12.
 2. `pnpm install`
 3. `pnpm dev` y abrir http://localhost:4321/optik
 
+El probador está en http://localhost:4321/optik/probador. La primera vez, `pnpm dev` y `pnpm build`
+copian el runtime WASM de MediaPipe y descargan el modelo Face Landmarker (~4 MB, verificado por
+SHA-256) en `apps/web/public/mediapipe/`, que no se versiona. Para probar la cámara desde un
+celular hace falta https (o `localhost`).
+
 ## Estructura
 
 | Carpeta          | Qué contiene                                          |

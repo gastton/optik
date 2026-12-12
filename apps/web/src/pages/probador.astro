@@ -1,0 +1,219 @@
+---
+// Probador virtual. Por ahora (OPK-11) solo cámara + puntos de la cara y medidor de FPS;
+// el armazón llega en OPK-13 y la interfaz definitiva en OPK-14.
+const title = 'Probador virtual · Optik';
+---
+
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 1rem;
+      }
+      .stage {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        background: #111;
+        border-radius: 12px;
+        overflow: hidden;
+        /* Vista espejo, como cualquier cámara frontal. */
+        transform: scaleX(-1);
+      }
+      .stage video,
+      .stage canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+        margin: 1rem 0;
+      }
+      button {
+        font: inherit;
+        padding: 0.6rem 1.2rem;
+        border-radius: 999px;
+        border: 0;
+        background: #0b5cad;
+        color: #fff;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      .status:empty {
+        display: none;
+      }
+      .status {
+        margin: 0;
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        background: #fff4d6;
+        color: #4a3500;
+      }
+      .fps {
+        font-family: ui-monospace, monospace;
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Probador virtual</h1>
+      <p>
+        Activá la cámara para ver el seguimiento de tu cara. La imagen no sale de tu dispositivo.
+      </p>
+
+      <div class="controls">
+        <button id="start" type="button">
+          Activar cámara
+        </button>
+        <span
+          id="fps"
+          class="fps"
+          title="Detección por segundo · tiempo de inferencia · procesador"
+        ></span>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <div class="stage" id="stage" hidden>
+        <video id="video" autoplay muted playsinline></video>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+      </div>
+    </main>
+
+    <script>
+      import {
+        CameraError,
+        FaceTracker,
+        FpsMeter,
+        cameraErrorMessage,
+        createTrackerWorker,
+        drawLandmarks,
+        openCamera,
+        stopCamera,
+      } from '@optik/tryon';
+
+      const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+      const startBtn = $<HTMLButtonElement>('start');
+      const status = $<HTMLParagraphElement>('status');
+      const fpsOut = $<HTMLSpanElement>('fps');
+      const stage = $<HTMLDivElement>('stage');
+      const video = $<HTMLVideoElement>('video');
+      const canvas = $<HTMLCanvasElement>('overlay');
+      const ctx = canvas.getContext('2d');
+
+      const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+      const asset = (path: string) => new URL(`${base}/mediapipe/${path}`, location.href).href;
+
+      const detFps = new FpsMeter();
+      let inferenceMs = 0;
+      let delegate = '';
+      let tracker: FaceTracker | null = null;
+      let stream: MediaStream | null = null;
+      let fpsTimer: ReturnType<typeof setInterval> | undefined;
+
+      const say = (text: string) => (status.textContent = text);
+      const TRACKING_ERROR = 'No se pudo cargar el seguimiento facial. Volvé a intentar.';
+
+      /** Libera cámara y worker y deja la página lista para reintentar. */
+      function reset(message: string) {
+        tracker?.stop();
+        tracker = null;
+        stopCamera(stream);
+        stream = null;
+        video.srcObject = null;
+        clearInterval(fpsTimer);
+        ctx?.clearRect(0, 0, canvas.width, canvas.height);
+        fpsOut.textContent = '';
+        stage.hidden = true;
+        startBtn.hidden = false;
+        startBtn.disabled = false;
+        say(message);
+      }
+
+      async function start() {
+        startBtn.disabled = true;
+        say('Abriendo la cámara…');
+        try {
+          stream = await openCamera(video);
+        } catch (err) {
+          reset(err instanceof CameraError ? err.message : cameraErrorMessage('unknown'));
+          return;
+        }
+        stage.hidden = false;
+        stage.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        startBtn.hidden = true;
+
+        say('Cargando el seguimiento facial…');
+        try {
+          tracker = new FaceTracker(createTrackerWorker());
+          delegate = await tracker.start({
+            wasmPath: asset('wasm'),
+            modelPath: asset('face_landmarker.task'),
+          });
+        } catch (err) {
+          console.error('[probador]', err);
+          reset(TRACKING_ERROR);
+          return;
+        }
+        say('');
+        nextFrame();
+        fpsTimer = setInterval(showFps, 500);
+      }
+
+      function nextFrame() {
+        if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(onFrame);
+        else requestAnimationFrame(onFrame);
+      }
+
+      async function onFrame() {
+        const current = tracker;
+        if (!current) return; // se reinició: corta el ciclo
+        nextFrame();
+        if (current.busy || video.readyState < 2) return;
+        try {
+          const pending = current.detectFrame(await createImageBitmap(video), performance.now());
+          if (!pending) return;
+          const result = await pending;
+          if (current !== tracker) return;
+          detFps.tick(performance.now());
+          inferenceMs = inferenceMs * 0.9 + result.ms * 0.1;
+          if (ctx) drawLandmarks(ctx, result.landmarks, canvas.width, canvas.height);
+          if (!result.found) say('Mirá a la cámara para que detectemos tu cara.');
+          else if (status.textContent) say('');
+        } catch (err) {
+          if (current !== tracker) return;
+          console.error('[probador]', err);
+          reset(TRACKING_ERROR);
+        }
+      }
+
+      function showFps() {
+        fpsOut.textContent = `${detFps.value(performance.now()).toFixed(0)} fps · ${inferenceMs.toFixed(0)} ms · ${delegate}`;
+      }
+
+      startBtn.addEventListener('click', start);
+    </script>
+  </body>
+</html>
