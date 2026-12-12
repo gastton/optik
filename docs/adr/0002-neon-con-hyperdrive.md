@@ -37,6 +37,6 @@ Hyperdrive**, que mantiene un pool de conexiones cerca de la base y cachea consu
 - Hyperdrive suma una pieza de configuración más (binding en `wrangler`). Su caché de lecturas
   guarda resultados 60 segundos por defecto, más 15 de revalidación, y una escritura no la
   invalida: las consultas que necesitan datos al instante (por ejemplo, después de dar de alta un
-  armazón) tienen que ir por una configuración sin caché o con `max_age` más bajo.
+  armazón) tienen que ir por una configuración de Hyperdrive sin caché.
 - Se revisa si el volumen o la latencia exigen otra región o si el costo de Neon deja de ser
   marginal.

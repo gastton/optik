@@ -64,3 +64,10 @@ y la versión según los commits convencionales; al mergear ese PR se crea el ta
 ## Decisiones de arquitectura
 
 Las decisiones técnicas se registran como ADR en [`docs/adr/`](docs/adr/README.md).
+
+## Documentación privada
+
+La propuesta comercial y otros documentos internos van en `_privado/`, que está fuera de git. Si
+tenías una carpeta `Docs/` de una versión anterior, movela a `_privado/` antes de actualizar el
+checkout o de agregar archivos: en sistemas que no distinguen mayúsculas, `Docs/` y `docs/` son la
+misma carpeta y solo los `.md` sueltos de `Docs/` siguen ignorados.
