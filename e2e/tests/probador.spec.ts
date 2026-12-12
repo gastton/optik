@@ -26,4 +26,35 @@ test.describe('probador', () => {
     await expect(page.getByRole('status')).toContainText('No tenemos permiso para usar la cámara');
     await expect(page.getByRole('button', { name: 'Activar cámara' })).toBeEnabled();
   });
+
+  test('si el seguimiento no carga, libera la cámara y permite reintentar', async ({ page }) => {
+    // Cámara falsa a partir de un canvas, para no depender de un dispositivo real.
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 320;
+        canvas.height = 240;
+        const ctx = canvas.getContext('2d');
+        setInterval(() => ctx?.fillRect(0, 0, 320, 240), 50);
+        const stream = canvas.captureStream(20);
+        (window as unknown as { __stream: MediaStream }).__stream = stream;
+        return stream;
+      };
+    });
+    // El script del worker no llega: el navegador emite `error` en el worker.
+    await page.route(/tracker\.worker/, (route) => route.abort());
+    await page.goto('probador');
+    await page.getByRole('button', { name: 'Activar cámara' }).click();
+
+    await expect(page.getByRole('status')).toHaveText(
+      'No se pudo cargar el seguimiento facial. Volvé a intentar.',
+    );
+    await expect(page.getByRole('button', { name: 'Activar cámara' })).toBeEnabled();
+    const tracks = await page.evaluate(() =>
+      (window as unknown as { __stream: MediaStream }).__stream
+        .getTracks()
+        .map((t) => t.readyState),
+    );
+    expect(tracks).toEqual(['ended']);
+  });
 });

@@ -6,6 +6,7 @@ const assets = { wasmPath: '/wasm', modelPath: '/model.task' };
 
 class FakeWorker implements WorkerLike {
   onmessage: ((event: MessageEvent<FromWorker>) => void) | null = null;
+  onerror: ((event: Event) => void) | null = null;
   sent: { message: ToWorker; transfer: Transferable[] }[] = [];
   terminate = vi.fn();
 
@@ -15,6 +16,10 @@ class FakeWorker implements WorkerLike {
 
   reply(data: FromWorker) {
     this.onmessage?.({ data } as MessageEvent<FromWorker>);
+  }
+
+  fail(event: object = {}) {
+    this.onerror?.(event as Event);
   }
 }
 
@@ -121,5 +126,39 @@ describe('FaceTracker', () => {
     await expect(ready).rejects.toThrow('se detuvo');
     await expect(result).rejects.toThrow('se detuvo');
     expect(tracker.busy).toBe(false);
+  });
+
+  it('si el script del worker no carga, rechaza el inicio en vez de quedar colgado', async () => {
+    const worker = new FakeWorker();
+    const tracker = new FaceTracker(worker);
+    const ready = tracker.start(assets);
+    worker.fail();
+    await expect(ready).rejects.toThrow(/^No se pudo cargar el seguimiento facial$/);
+    expect(worker.terminate).toHaveBeenCalledOnce();
+  });
+
+  it('incluye el mensaje del ErrorEvent y rechaza la detección en curso', async () => {
+    const worker = new FakeWorker();
+    const tracker = new FaceTracker(worker);
+    const result = tracker.detectFrame(fakeBitmap(), 1);
+    worker.fail({ message: 'Uncaught SyntaxError' });
+    await expect(result).rejects.toThrow(
+      'No se pudo cargar el seguimiento facial: Uncaught SyntaxError',
+    );
+    expect(tracker.busy).toBe(false);
+  });
+
+  it('una vez caído no se puede reusar', async () => {
+    const worker = new FakeWorker();
+    const tracker = new FaceTracker(worker);
+    worker.fail();
+    worker.fail();
+    tracker.stop();
+    expect(worker.terminate).toHaveBeenCalledOnce();
+    await expect(tracker.start(assets)).rejects.toThrow('No se pudo cargar');
+    const bitmap = fakeBitmap();
+    await expect(tracker.detectImage(bitmap)).rejects.toThrow('No se pudo cargar');
+    expect(bitmap.close).toHaveBeenCalled();
+    expect(worker.sent).toEqual([]);
   });
 });

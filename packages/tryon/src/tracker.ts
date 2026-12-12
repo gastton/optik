@@ -6,6 +6,8 @@ import type { Delegate, Detection, FromWorker, ToWorker, TrackerAssets } from '.
 export interface WorkerLike {
   postMessage(message: ToWorker, transfer: Transferable[]): void;
   onmessage: ((event: MessageEvent<FromWorker>) => void) | null;
+  /** El navegador lo emite si el script del worker no carga o lanza sin capturar. */
+  onerror: ((event: Event) => void) | null;
   terminate(): void;
 }
 
@@ -20,14 +22,23 @@ export class FaceTracker {
   #ready: Promise<Delegate> | null = null;
   #pending: { resolve(d: Detection): void; reject(e: Error): void } | null = null;
   #onReady: { resolve(d: Delegate): void; reject(e: Error): void } | null = null;
+  /** Motivo por el que el worker ya no se puede usar (caído o detenido). */
+  #dead: Error | null = null;
 
   constructor(worker: WorkerLike) {
     this.#worker = worker;
     this.#worker.onmessage = ({ data }) => this.#receive(data);
+    this.#worker.onerror = (event) => {
+      // ErrorEvent trae un mensaje; un Event simple (por ejemplo, 404 del script) no.
+      const msg = 'message' in event && typeof event.message === 'string' ? event.message : '';
+      const detail = msg ? `: ${msg}` : '';
+      this.#shutdown(new Error(`No se pudo cargar el seguimiento facial${detail}`));
+    };
   }
 
   /** Carga el modelo. Intenta con GPU y el worker cae a CPU si no puede. */
   start(assets: TrackerAssets, delegate: Delegate = 'GPU'): Promise<Delegate> {
+    if (this.#dead) return Promise.reject(this.#dead);
     this.#ready ??= new Promise<Delegate>((resolve, reject) => {
       this.#onReady = { resolve, reject };
       this.#worker.postMessage({ type: 'init', delegate, ...assets }, []);
@@ -50,8 +61,14 @@ export class FaceTracker {
   }
 
   stop(): void {
+    this.#shutdown(new Error('El seguimiento facial se detuvo'));
+  }
+
+  /** Termina el worker y rechaza todo lo pendiente; después de esto el tracker no se reusa. */
+  #shutdown(err: Error) {
+    if (this.#dead) return;
+    this.#dead = err;
     this.#worker.terminate();
-    const err = new Error('El seguimiento facial se detuvo');
     this.#pending?.reject(err);
     this.#onReady?.reject(err);
     this.#pending = null;
@@ -59,6 +76,10 @@ export class FaceTracker {
   }
 
   #send(message: ToWorker, bitmap: ImageBitmap): Promise<Detection> | null {
+    if (this.#dead) {
+      bitmap.close();
+      return Promise.reject(this.#dead);
+    }
     if (this.#pending) {
       bitmap.close();
       return null;

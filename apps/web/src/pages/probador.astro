@@ -109,6 +109,7 @@ const title = 'Probador virtual · Optik';
         createTrackerWorker,
         drawLandmarks,
         openCamera,
+        stopCamera,
       } from '@optik/tryon';
 
       const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -127,17 +128,35 @@ const title = 'Probador virtual · Optik';
       let inferenceMs = 0;
       let delegate = '';
       let tracker: FaceTracker | null = null;
+      let stream: MediaStream | null = null;
+      let fpsTimer: ReturnType<typeof setInterval> | undefined;
 
       const say = (text: string) => (status.textContent = text);
+      const TRACKING_ERROR = 'No se pudo cargar el seguimiento facial. Volvé a intentar.';
+
+      /** Libera cámara y worker y deja la página lista para reintentar. */
+      function reset(message: string) {
+        tracker?.stop();
+        tracker = null;
+        stopCamera(stream);
+        stream = null;
+        video.srcObject = null;
+        clearInterval(fpsTimer);
+        ctx?.clearRect(0, 0, canvas.width, canvas.height);
+        fpsOut.textContent = '';
+        stage.hidden = true;
+        startBtn.hidden = false;
+        startBtn.disabled = false;
+        say(message);
+      }
 
       async function start() {
         startBtn.disabled = true;
         say('Abriendo la cámara…');
         try {
-          await openCamera(video);
+          stream = await openCamera(video);
         } catch (err) {
-          say(err instanceof CameraError ? err.message : cameraErrorMessage('unknown'));
-          startBtn.disabled = false;
+          reset(err instanceof CameraError ? err.message : cameraErrorMessage('unknown'));
           return;
         }
         stage.hidden = false;
@@ -147,19 +166,20 @@ const title = 'Probador virtual · Optik';
         startBtn.hidden = true;
 
         say('Cargando el seguimiento facial…');
-        tracker = new FaceTracker(createTrackerWorker());
         try {
+          tracker = new FaceTracker(createTrackerWorker());
           delegate = await tracker.start({
             wasmPath: asset('wasm'),
             modelPath: asset('face_landmarker.task'),
           });
         } catch (err) {
-          say(`No se pudo cargar el seguimiento facial: ${(err as Error).message}`);
+          console.error('[probador]', err);
+          reset(TRACKING_ERROR);
           return;
         }
         say('');
         nextFrame();
-        setInterval(showFps, 500);
+        fpsTimer = setInterval(showFps, 500);
       }
 
       function nextFrame() {
@@ -168,20 +188,24 @@ const title = 'Probador virtual · Optik';
       }
 
       async function onFrame() {
+        const current = tracker;
+        if (!current) return; // se reinició: corta el ciclo
         nextFrame();
-        if (!tracker || tracker.busy || video.readyState < 2) return;
-        const bitmap = await createImageBitmap(video);
-        const pending = tracker.detectFrame(bitmap, performance.now());
-        if (!pending) return;
+        if (current.busy || video.readyState < 2) return;
         try {
+          const pending = current.detectFrame(await createImageBitmap(video), performance.now());
+          if (!pending) return;
           const result = await pending;
+          if (current !== tracker) return;
           detFps.tick(performance.now());
           inferenceMs = inferenceMs * 0.9 + result.ms * 0.1;
           if (ctx) drawLandmarks(ctx, result.landmarks, canvas.width, canvas.height);
           if (!result.found) say('Mirá a la cámara para que detectemos tu cara.');
           else if (status.textContent) say('');
         } catch (err) {
-          say(`Error del seguimiento facial: ${(err as Error).message}`);
+          if (current !== tracker) return;
+          console.error('[probador]', err);
+          reset(TRACKING_ERROR);
         }
       }
 
