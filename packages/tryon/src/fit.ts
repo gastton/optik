@@ -14,8 +14,12 @@ export const CANONICAL_FACE = {
   bridge: [0, 3.271027, 5.236015] as Vec3,
   eyeY: 2.624618,
   eyeZ: 3.465663,
-  /** Puntos 234/454: costados de la cara, por donde pasan las patillas. */
-  temple: [7.664182, 0.673132, -2.435867] as Vec3,
+  /**
+   * Puntos 127/356: costado de la cabeza a la altura de la sien, delante de la raíz de la oreja.
+   * La malla no incluye las orejas; este es el punto más cercano a donde apoya la patilla.
+   * (Los 234/454 quedan 2 cm más abajo, a la altura del pómulo: no sirven de apoyo.)
+   */
+  earRoot: [7.743095, 2.364999, -2.005167] as Vec3,
   /** Distancia entre los centros de los ojos de la cara canónica. */
   ipdMm: 63.02291,
 } as const;
@@ -33,9 +37,17 @@ export interface FrameFit {
   z_cm: number;
   /** Corrimiento vertical extra, en cm. */
   y_cm: number;
+  /** Cuánto más abajo de la raíz de la oreja pasa la patilla, en cm (negativo = más arriba). */
+  patilla_caida_cm: number;
 }
 
-export const DEFAULT_FIT: FrameFit = { ancla_y: 0.5, bisagra_y: 0.3, z_cm: 0.76, y_cm: 0 };
+export const DEFAULT_FIT: FrameFit = {
+  ancla_y: 0.5,
+  bisagra_y: 0.3,
+  z_cm: 0.76,
+  y_cm: 0,
+  patilla_caida_cm: 0,
+};
 
 export interface FrameSpec {
   ancho_mm: number;
@@ -51,6 +63,8 @@ export interface FrameGeometry {
   /** Centro de la línea de los ojos sobre el frente. */
   center: Vec3;
   hinges: [Vec3, Vec3];
+  /** Donde cada patilla pasa sobre la raíz de la oreja. */
+  templeRests: [Vec3, Vec3];
   templeEnds: [Vec3, Vec3];
   /** Ancho del frente en cm de la cara canónica. */
   widthCm: number;
@@ -84,19 +98,23 @@ export function frameGeometry(spec: FrameSpec, ipdMm = AVERAGE_IPD_MM): FrameGeo
   const left = bx - w / 2;
   const right = bx + w / 2;
 
-  // Bisagras un poco hacia adentro del borde; patillas hacia los costados de la cara.
+  // Bisagras un poco hacia adentro del borde. Cada patilla va en línea recta desde su bisagra
+  // hasta apoyar sobre la raíz de la oreja (3 mm por fuera de la cabeza) y sigue hasta su largo.
   const hingeX = w / 2 - 0.15;
   const hingeY = top - h * fit.bisagra_y;
   const length = spec.patilla_mm * k;
-  const [tx, ty, tz] = CANONICAL_FACE.temple;
+  const [ex, ey, ez] = CANONICAL_FACE.earRoot;
   const hinges: [Vec3, Vec3] = [
     [bx - hingeX, hingeY, z],
     [bx + hingeX, hingeY, z],
   ];
-  const templeEnds = hinges.map(([hx, hy, hz], i) => {
+  const templeRests = hinges.map((_, i): Vec3 => {
     const side = i === 0 ? -1 : 1;
-    // Pasan 3 mm por fuera de la cara a la altura de la sien.
-    const d: Vec3 = [bx + side * (tx + 0.3) - hx, ty - hy, tz - hz];
+    return [bx + side * (ex + 0.3), ey + fit.y_cm - fit.patilla_caida_cm, ez];
+  }) as [Vec3, Vec3];
+  const templeEnds = hinges.map(([hx, hy, hz], i) => {
+    const [rx, ry, rz] = templeRests[i] as Vec3;
+    const d: Vec3 = [rx - hx, ry - hy, rz - hz];
     const n = Math.hypot(...d);
     return [hx + (d[0] / n) * length, hy + (d[1] / n) * length, hz + (d[2] / n) * length];
   }) as [Vec3, Vec3];
@@ -110,6 +128,7 @@ export function frameGeometry(spec: FrameSpec, ipdMm = AVERAGE_IPD_MM): FrameGeo
     ],
     center: [bx, eyeY, z],
     hinges,
+    templeRests,
     templeEnds,
     widthCm: w,
   };

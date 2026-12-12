@@ -50,8 +50,40 @@ describe('frameGeometry', () => {
         1,
       );
       expect(end[2]).toBeLessThan(hinge[2]);
-      expect(Math.abs(end[0])).toBeGreaterThan(CANONICAL_FACE.temple[0]);
+      expect(Math.abs(end[0])).toBeGreaterThan(CANONICAL_FACE.earRoot[0]);
     });
+  });
+
+  it('las patillas apoyan sobre la raíz de la oreja, cerca de la línea de los ojos', () => {
+    g.templeRests.forEach((rest, i) => {
+      const hinge = g.hinges[i] as Vec3;
+      const end = g.templeEnds[i] as Vec3;
+      // La raíz de la oreja queda a menos de 5 mm de la línea de los ojos.
+      expect(Math.abs(rest[1] - CANONICAL_FACE.eyeY)).toBeLessThan(0.5);
+      expect(rest[2]).toBeCloseTo(CANONICAL_FACE.earRoot[2]);
+      // La patilla pasa por el punto de apoyo: está alineado con la bisagra y el extremo.
+      const toRest = rest.map((v, k) => v - (hinge[k] as number));
+      const toEnd = end.map((v, k) => v - (hinge[k] as number));
+      const cross = [
+        (toRest[1] as number) * (toEnd[2] as number) - (toRest[2] as number) * (toEnd[1] as number),
+        (toRest[2] as number) * (toEnd[0] as number) - (toRest[0] as number) * (toEnd[2] as number),
+        (toRest[0] as number) * (toEnd[1] as number) - (toRest[1] as number) * (toEnd[0] as number),
+      ];
+      expect(Math.hypot(...cross)).toBeCloseTo(0, 6);
+      // Casi horizontal: baja menos de 20° (antes apuntaba al pómulo y caía mucho más).
+      const drop = Math.atan2(
+        hinge[1] - rest[1],
+        Math.hypot(toRest[0] as number, toRest[2] as number),
+      );
+      expect(drop).toBeGreaterThanOrEqual(0);
+      expect(drop).toBeLessThan((20 * Math.PI) / 180);
+    });
+  });
+
+  it('el ajuste de caída baja o sube las patillas', () => {
+    const lower = frameGeometry({ ...spec, ajuste: { patilla_caida_cm: 0.8 } });
+    expect(g.templeRests[0][1] - lower.templeRests[0][1]).toBeCloseTo(0.8);
+    expect(lower.templeEnds[1][1]).toBeLessThan(g.templeEnds[1][1]);
   });
 
   it('respeta el ajuste por armazón', () => {
