@@ -34,7 +34,9 @@ Hyperdrive**, que mantiene un pool de conexiones cerca de la base y cachea consu
 
 - Postgres estándar: cualquier herramienta y ORM sirve, y no hay dependencia fuerte del proveedor.
 - Neon escala a cero y tiene ramas de base por PR, útiles para previews.
-- Hyperdrive suma una pieza de configuración más (binding en `wrangler`) y su caché puede servir
-  datos viejos unos segundos.
+- Hyperdrive suma una pieza de configuración más (binding en `wrangler`). Su caché de lecturas
+  guarda resultados 60 segundos por defecto, más 15 de revalidación, y una escritura no la
+  invalida: las consultas que necesitan datos al instante (por ejemplo, después de dar de alta un
+  armazón) tienen que ir por una configuración sin caché o con `max_age` más bajo.
 - Se revisa si el volumen o la latencia exigen otra región o si el costo de Neon deja de ser
   marginal.
