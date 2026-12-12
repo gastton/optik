@@ -50,3 +50,13 @@ usa la plantilla de `.github/pull_request_template.md` con la definición de ter
 
 Al mergear a `main`, release-please mantiene abierto un PR de release que actualiza `CHANGELOG.md`
 y la versión según los commits convencionales; al mergear ese PR se crea el tag y el release.
+
+## Validadores
+
+- **CodeRabbit** revisa cada PR en español según `.coderabbit.yaml`.
+- **Dependabot** (`.github/dependabot.yml`) abre los lunes un PR agrupado con las actualizaciones
+  minor y patch de npm y otro con las de GitHub Actions; las majors van en PR propio. Esos PR no
+  llevan clave OPK y quedan exentos del chequeo de título.
+- **CodeQL** analiza JavaScript/TypeScript y los workflows con la configuración por defecto de
+  GitHub.
+- **Secret scanning** con push protection bloquea pushes que contienen credenciales.

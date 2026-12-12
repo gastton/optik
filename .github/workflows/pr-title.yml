@@ -11,8 +11,10 @@ jobs:
   titulo:
     name: Título con clave OPK y formato convencional
     runs-on: ubuntu-latest
-    # El PR de release que abre release-please no lleva ticket.
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    # Los PR de release (release-please) y de dependencias (Dependabot) no llevan ticket.
+    if: >-
+      ${{ !startsWith(github.head_ref, 'release-please--') &&
+      github.event.pull_request.user.login != 'dependabot[bot]' }}
     steps:
       - name: Formato convencional
         uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
