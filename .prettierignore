@@ -6,3 +6,4 @@ poc/
 coverage/
 **/playwright-report/
 **/test-results/
+**/public/mediapipe/

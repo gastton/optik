@@ -13,6 +13,7 @@ export default tseslint.config(
       '**/test-results/**',
       '_privado/**',
       'poc/**',
+      '**/public/mediapipe/**',
     ],
   },
   js.configs.recommended,
