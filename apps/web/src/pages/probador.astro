@@ -190,6 +190,7 @@ const title = 'Probador virtual · Optik';
       let stream: MediaStream | null = null;
       let fpsTimer: ReturnType<typeof setInterval> | undefined;
       let processing = false;
+      let frameWaiting = false;
 
       const say = (text: string) => (status.textContent = text);
 
@@ -335,13 +336,25 @@ const title = 'Probador virtual · Optik';
         else requestAnimationFrame(onFrame);
       }
 
-      async function onFrame() {
+      function onFrame() {
         const current = tracker;
         if (!current) return; // se reinició: corta el ciclo
         nextFrame();
-        if (processing || current.busy || video.readyState < 2) return;
+        if (processing || current.busy) {
+          // Llegó un cuadro nuevo mientras se procesaba otro: se toma apenas termine, sin esperar
+          // al siguiente. Si la detección tarda un poco más que un cuadro (35-45 ms en un celular),
+          // esperar al próximo hace perder hasta 33 ms por ciclo.
+          frameWaiting = true;
+          return;
+        }
+        void processFrame(current);
+      }
+
+      async function processFrame(current: FaceTracker) {
+        if (video.readyState < 2) return;
         // Se reserva antes del primer await: un solo cuadro en proceso a la vez.
         processing = true;
+        frameWaiting = false;
         let shown: ImageBitmap | null = null;
         try {
           // Instante de captura: el suavizado usa el intervalo entre cuadros, no la latencia del worker.
@@ -369,6 +382,7 @@ const title = 'Probador virtual · Optik';
         } finally {
           shown?.close();
           processing = false;
+          if (frameWaiting && current === tracker) void processFrame(current);
         }
       }
 
