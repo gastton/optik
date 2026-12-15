@@ -4,16 +4,30 @@ on:
   push:
     branches: [main]
 
+# El GITHUB_TOKEN no escribe nada: release-please usa el token de la GitHub App.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   release-please:
     name: release-please
     runs-on: ubuntu-latest
     steps:
+      # Token de la GitHub App del repo, válido por una hora y solo para este repo. Con el
+      # GITHUB_TOKEN, GitHub no dispara los workflows en el PR de release y los checks
+      # obligatorios de `main` nunca corren.
+      - name: Token de la GitHub App
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
       - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         with:
+          token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json

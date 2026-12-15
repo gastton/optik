@@ -161,6 +161,14 @@ El workflow `Título del PR` exige que el título del PR siga `tipo(OPK-n): desc
 Al mergear a `main`, release-please mantiene abierto un PR de release que actualiza `CHANGELOG.md`
 y la versión según los commits convencionales; al mergear ese PR se crea el tag y el release.
 
+release-please trabaja con el token de una GitHub App propia del repo (`optik-release-bot`), con
+permisos de lectura y escritura solo en contents, pull requests e issues, e instalada solo en este
+repo. Con el token por defecto de Actions, GitHub no dispara los workflows en el PR de release y
+los checks obligatorios nunca correrían. El workflow genera un token que dura una hora a partir de
+la variable `RELEASE_APP_CLIENT_ID` y el secret `RELEASE_APP_PRIVATE_KEY`. Para rotar la clave,
+generá una nueva en la configuración de la app, cargala con
+`gh secret set RELEASE_APP_PRIVATE_KEY < archivo.pem` y borrá la anterior.
+
 ## Validadores
 
 - **CodeRabbit** revisa cada PR en español según `.coderabbit.yaml`. Mientras el repo tenga menos
