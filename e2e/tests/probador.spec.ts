@@ -47,6 +47,11 @@ test.describe('probador', () => {
 
   test('con cámara: pantalla completa, cambio de armazón y vuelta al aviso', async ({ page }) => {
     await page.addInitScript(fakeCamera);
+    // Acá se prueba la interfaz, no el seguimiento: un worker que nunca responde deja la página
+    // en «Cargando…» igual en los 4 navegadores (WebKit headless no siempre puede correr MediaPipe).
+    await page.route(/tracker\.worker/, (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: '// sin respuesta' }),
+    );
     await page.goto('probador');
     await page.getByRole('button', { name: 'Activar cámara' }).click();
 
