@@ -1,12 +1,80 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+/** Cámara falsa a partir de un canvas, para no depender de un dispositivo real. */
+function fakeCamera() {
+  navigator.mediaDevices.getUserMedia = async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 240;
+    const ctx = canvas.getContext('2d');
+    setInterval(() => ctx?.fillRect(0, 0, 320, 240), 50);
+    const stream = canvas.captureStream(20);
+    (window as unknown as { __stream: MediaStream }).__stream = stream;
+    return stream;
+  };
+  // WebKit headless no siempre reproduce un stream de canvas; acá importa la interfaz, no el video.
+  HTMLMediaElement.prototype.play = () => Promise.resolve();
+}
+
 test.describe('probador', () => {
   test('carga con el botón para activar la cámara', async ({ page }) => {
     await page.goto('probador');
     await expect(page).toHaveTitle(/Probador virtual/);
     await expect(page.getByRole('heading', { level: 1, name: 'Probador virtual' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Activar cámara' })).toBeEnabled();
+  });
+
+  test('muestra el aviso de cámara antes de pedir el permiso', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __pedidos: number };
+      w.__pedidos = 0;
+      navigator.mediaDevices.getUserMedia = () => {
+        w.__pedidos++;
+        return Promise.reject(new DOMException('Permiso denegado', 'NotAllowedError'));
+      };
+    });
+    await page.goto('probador');
+    const notice = page.getByRole('region', { name: 'Antes de empezar' });
+    await expect(notice).toContainText('el navegador te va a pedir permiso');
+    await expect(notice).toContainText('no se graba ni se envía');
+    const pedidos = () =>
+      page.evaluate(() => (window as unknown as { __pedidos: number }).__pedidos);
+    expect(await pedidos()).toBe(0);
+    await page.getByRole('button', { name: 'Activar cámara' }).click();
+    await expect.poll(pedidos).toBe(1);
+  });
+
+  test('con cámara: pantalla completa, cambio de armazón y vuelta al aviso', async ({ page }) => {
+    await page.addInitScript(fakeCamera);
+    await page.goto('probador');
+    await page.getByRole('button', { name: 'Activar cámara' }).click();
+
+    // La vista en vivo cubre toda la pantalla y el aviso desaparece.
+    const stage = page.locator('#viewport');
+    await expect(stage).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Antes de empezar' })).toBeHidden();
+    const size = page.viewportSize();
+    const box = await stage.boundingBox();
+    expect(box).toEqual({ x: 0, y: 0, width: size?.width, height: size?.height });
+
+    // El selector sigue a mano y cambia de armazón sin recargar.
+    const group = page.getByRole('group', { name: 'Armazón' });
+    await expect(group).toBeInViewport();
+    await group.getByText('Metal dorado redondo').click();
+    await expect(group.getByRole('radio', { name: 'Metal dorado redondo' })).toBeChecked();
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(results.violations).toEqual([]);
+
+    await page.getByRole('button', { name: 'Detener cámara' }).click();
+    await expect(page.getByRole('button', { name: 'Activar cámara' })).toBeEnabled();
+    await expect(stage).toBeHidden();
+    const tracks = await page.evaluate(() =>
+      (window as unknown as { __stream: MediaStream }).__stream
+        .getTracks()
+        .map((t) => t.readyState),
+    );
+    expect(tracks).toEqual(['ended']);
   });
 
   test('muestra los 3 armazones del catálogo para elegir', async ({ page }) => {
@@ -37,21 +105,7 @@ test.describe('probador', () => {
   });
 
   test('si el seguimiento no carga, libera la cámara y permite reintentar', async ({ page }) => {
-    // Cámara falsa a partir de un canvas, para no depender de un dispositivo real.
-    await page.addInitScript(() => {
-      navigator.mediaDevices.getUserMedia = async () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 320;
-        canvas.height = 240;
-        const ctx = canvas.getContext('2d');
-        setInterval(() => ctx?.fillRect(0, 0, 320, 240), 50);
-        const stream = canvas.captureStream(20);
-        (window as unknown as { __stream: MediaStream }).__stream = stream;
-        return stream;
-      };
-      // WebKit headless no siempre reproduce un stream de canvas; acá importa la limpieza, no el video.
-      HTMLMediaElement.prototype.play = () => Promise.resolve();
-    });
+    await page.addInitScript(fakeCamera);
     // El script del worker no llega: el navegador emite `error` en el worker.
     await page.route(/tracker\.worker/, (route) => route.abort());
     await page.goto('probador');
