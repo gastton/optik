@@ -84,11 +84,18 @@ en local, el mismo binding apunta al Postgres de Docker.
 
 Los E2E corren contra el build de producción (`pnpm build` y `preview` en el puerto 4321). En
 local, si ya hay un servidor en ese puerto lo reutilizan. La cámara se simula con un canvas, así
-que no hace falta una cámara real. Los archivos `*.browser.ts` y el worker solo conectan con WebGL
-o MediaPipe: quedan fuera de la cobertura y se prueban con los E2E.
+que no hace falta una cámara real.
+
+Límite actual: ningún test corre el seguimiento real de MediaPipe. Los E2E reemplazan el worker
+por uno que no responde o bloquean su carga, así que prueban la interfaz y el manejo de errores,
+no la detección de la cara ni el armazón sobre ella. Los archivos `*.browser.ts` y el worker
+quedan fuera de la cobertura de Vitest. El seguimiento se valida a mano, en el navegador y en un
+celular.
 
 - _Planeado (OPK-20):_ tests de integración con Vitest contra Postgres 17, también en el CI.
 - _Planeado (OPK-23):_ los E2E corren además contra el preview de cada PR.
+- _Planeado (OPK-27):_ E2E con el video de una cara de prueba como cámara, que verifica que se
+  detecta la cara y aparece el armazón, en Desktop Chrome y Pixel 7.
 
 ## Estructura
 
