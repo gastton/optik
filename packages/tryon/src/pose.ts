@@ -49,8 +49,10 @@ export interface SmoothedPose extends Transform {
 
 // Valores del spike, ajustados a ojo con cámara real (posición en cm, rotación en cuaternión).
 export const DEFAULT_SMOOTHING = {
-  position: { minCutoff: 1, beta: 0.05 },
-  rotation: { minCutoff: 1.5, beta: 0.6 },
+  // beta alto + dCutoff 1,5: en movimiento el filtro se abre enseguida (unos 25 ms de retraso a
+  // 60°/s, antes unos 70 ms) y quieto sigue filtrando el temblor (menos de 1 mm).
+  position: { minCutoff: 1, beta: 0.5, dCutoff: 1.5 },
+  rotation: { minCutoff: 1.5, beta: 5, dCutoff: 1.5 },
   scale: { minCutoff: 0.5, beta: 0 },
 } as const satisfies Record<string, OneEuroParams>;
 

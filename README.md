@@ -16,6 +16,10 @@ copian el runtime WASM de MediaPipe y descargan el modelo Face Landmarker (~4 MB
 SHA-256) en `apps/web/public/mediapipe/`, que no se versiona. Para probar la cámara desde un
 celular hace falta https (o `localhost`).
 
+Los armazones de prueba están en `apps/web/public/catalogo/`: `catalogo.json` (medidas en mm y
+ajuste) y, por armazón, `frente.png` y `patilla.png` con fondo transparente. La patilla va con la
+bisagra a la izquierda. Son imágenes provisorias (`"placeholder": true`).
+
 ## Estructura
 
 | Carpeta          | Qué contiene                                          |

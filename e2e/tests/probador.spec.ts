@@ -9,6 +9,15 @@ test.describe('probador', () => {
     await expect(page.getByRole('button', { name: 'Activar cámara' })).toBeEnabled();
   });
 
+  test('muestra los 3 armazones del catálogo para elegir', async ({ page }) => {
+    await page.goto('probador');
+    const group = page.getByRole('group', { name: 'Armazón' });
+    await expect(group.getByRole('radio')).toHaveCount(3);
+    await expect(group.getByRole('radio', { name: 'Acetato negro rectangular' })).toBeChecked();
+    await group.getByText('Aviador sol verde G-15').click();
+    await expect(group.getByRole('radio', { name: 'Aviador sol verde G-15' })).toBeChecked();
+  });
+
   test('no tiene violaciones de accesibilidad', async ({ page }) => {
     await page.goto('probador');
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();

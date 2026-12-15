@@ -33,6 +33,8 @@ export interface FrameFit {
   ancla_y: number;
   /** Fracción desde arriba de la imagen del frente donde está la bisagra. */
   bisagra_y: number;
+  /** Fracción desde arriba de la imagen de la patilla donde está su eje. */
+  patilla_ancla_y: number;
   /** Distancia del frente por delante del puente nasal, en cm. */
   z_cm: number;
   /** Corrimiento vertical extra, en cm. */
@@ -44,6 +46,7 @@ export interface FrameFit {
 export const DEFAULT_FIT: FrameFit = {
   ancla_y: 0.5,
   bisagra_y: 0.3,
+  patilla_ancla_y: 0.5,
   z_cm: 0.76,
   y_cm: 0,
   patilla_caida_cm: 0,

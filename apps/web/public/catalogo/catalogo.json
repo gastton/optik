@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "armazones": [
+    {
+      "sku": "OPT-001",
+      "nombre": "Acetato negro rectangular",
+      "tipo": "receta",
+      "colores": ["negro"],
+      "ancho_mm": 140,
+      "puente_mm": 18,
+      "patilla_mm": 145,
+      "frente": "armazones/opt-001/frente.png",
+      "patilla": "armazones/opt-001/patilla.png",
+      "ajuste": {
+        "ancla_y": 0.5,
+        "bisagra_y": 0.304,
+        "patilla_ancla_y": 0.312
+      },
+      "placeholder": true
+    },
+    {
+      "sku": "OPT-002",
+      "nombre": "Metal dorado redondo",
+      "tipo": "receta",
+      "colores": ["dorado"],
+      "ancho_mm": 134,
+      "puente_mm": 20,
+      "patilla_mm": 145,
+      "frente": "armazones/opt-002/frente.png",
+      "patilla": "armazones/opt-002/patilla.png",
+      "ajuste": {
+        "ancla_y": 0.5,
+        "bisagra_y": 0.299,
+        "patilla_ancla_y": 0.312
+      },
+      "placeholder": true
+    },
+    {
+      "sku": "OPT-003",
+      "nombre": "Aviador sol verde G-15",
+      "tipo": "sol",
+      "colores": ["dorado", "verde"],
+      "ancho_mm": 142,
+      "puente_mm": 16,
+      "patilla_mm": 140,
+      "frente": "armazones/opt-003/frente.png",
+      "patilla": "armazones/opt-003/patilla.png",
+      "ajuste": {
+        "ancla_y": 0.5,
+        "bisagra_y": 0.294,
+        "patilla_ancla_y": 0.312
+      },
+      "placeholder": true
+    }
+  ]
+}

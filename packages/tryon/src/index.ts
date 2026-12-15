@@ -11,3 +11,6 @@ export * from './frame-outline';
 export * from './mat4';
 export * from './one-euro';
 export * from './pose';
+export * from './catalog';
+export * from './renderer.browser';
+export * from './scene';

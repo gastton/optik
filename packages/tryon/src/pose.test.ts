@@ -79,8 +79,18 @@ describe('PoseSmoother', () => {
         s.update(headMatrix(axisAngle([0, 1, 0], deg(i * 2))), i / 30).quaternion,
       ).yaw;
     }
-    // Llegó a 30° en medio segundo: el filtro tiene que estar a menos de 5° del giro real.
-    expect(deg(30) - yaw).toBeLessThan(deg(5));
+    // Llegó a 30° en medio segundo: el filtro tiene que estar a menos de 2,5° (unos 40 ms).
+    expect(deg(30) - yaw).toBeLessThan(deg(2.5));
+  });
+
+  it('sigue un desplazamiento de la cabeza sin quedarse atrás', () => {
+    const s = new PoseSmoother();
+    let x = 0;
+    for (let i = 0; i <= 15; i++) {
+      x = s.update(headMatrix([0, 0, 0, 1], [(i * 20) / 30, 0, -50]), i / 30).position[0];
+    }
+    // 20 cm/s durante medio segundo: menos de 4 mm atrás (unos 20 ms).
+    expect(10 - x).toBeLessThan(0.4);
   });
 
   it('arranca de cero si la cara desaparece un rato', () => {
