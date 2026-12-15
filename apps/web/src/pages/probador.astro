@@ -90,9 +90,9 @@ const title = 'Probador virtual · Optik';
         top: 50%;
         aspect-ratio: var(--ar, 1.3333);
         width: max(100vw, calc(100dvh * var(--ar, 1.3333)));
-        translate: -50% -50%;
-        /* Vista espejo, como cualquier cámara frontal. */
-        transform: scaleX(-1);
+        /* Centrado y en espejo, como cualquier cámara frontal. Va en un solo transform: el
+           minificador del build descarta `translate` si convive con `transform`. */
+        transform: translate(-50%, -50%) scaleX(-1);
       }
       .stage video,
       .stage canvas {
@@ -140,7 +140,7 @@ const title = 'Probador virtual · Optik';
         /* Abajo, sobre el selector: arriba la barra puede ocupar dos filas en un celular. */
         bottom: calc(var(--bar) + 0.75rem + env(safe-area-inset-bottom));
         left: 50%;
-        translate: -50% 0;
+        transform: translateX(-50%);
         width: max-content;
         max-width: calc(100vw - 2rem);
         box-sizing: border-box;

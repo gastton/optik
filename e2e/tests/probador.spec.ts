@@ -57,6 +57,15 @@ test.describe('probador', () => {
     const size = page.viewportSize();
     const box = await stage.boundingBox();
     expect(box).toEqual({ x: 0, y: 0, width: size?.width, height: size?.height });
+    // El video queda centrado: lo que sobra se recorta igual a los dos lados.
+    const video = await page.locator('#stage').boundingBox();
+    expect(video).not.toBeNull();
+    if (video && size) {
+      expect(Math.abs(video.x + video.width / 2 - size.width / 2)).toBeLessThan(1);
+      expect(Math.abs(video.y + video.height / 2 - size.height / 2)).toBeLessThan(1);
+      expect(video.width).toBeGreaterThanOrEqual(size.width - 1);
+      expect(video.height).toBeGreaterThanOrEqual(size.height - 1);
+    }
 
     // El selector sigue a mano y cambia de armazón sin recargar.
     const group = page.getByRole('group', { name: 'Armazón' });
