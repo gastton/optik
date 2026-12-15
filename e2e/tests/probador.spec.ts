@@ -63,6 +63,8 @@ test.describe('probador', () => {
     const box = await stage.boundingBox();
     expect(box).toEqual({ x: 0, y: 0, width: size?.width, height: size?.height });
     // El video queda centrado: lo que sobra se recorta igual a los dos lados.
+    await expect(page.locator('#picture')).toBeVisible();
+    await expect(page.locator('#glasses')).toBeVisible();
     const video = await page.locator('#stage').boundingBox();
     expect(video).not.toBeNull();
     if (video && size) {
@@ -89,6 +91,9 @@ test.describe('probador', () => {
         .map((t) => t.readyState),
     );
     expect(tracks).toEqual(['ended']);
+    // Detener a propósito no es un error: vuelve al aviso sin mensaje.
+    await expect(page.getByRole('region', { name: 'Antes de empezar' })).toBeVisible();
+    await expect(page.locator('#status')).toBeEmpty();
   });
 
   test('muestra los 3 armazones del catálogo para elegir', async ({ page }) => {

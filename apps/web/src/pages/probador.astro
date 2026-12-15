@@ -424,17 +424,21 @@ const title = 'Probador virtual · Optik';
         void selectFrame(checkedSku());
 
         say('Cargando el seguimiento facial…');
+        const current = new FaceTracker(createTrackerWorker());
+        tracker = current;
         try {
-          tracker = new FaceTracker(createTrackerWorker());
-          delegate = await tracker.start({
+          delegate = await current.start({
             wasmPath: asset('wasm'),
             modelPath: asset('face_landmarker.task'),
           });
         } catch (err) {
+          // Si se tocó «Detener cámara» mientras cargaba, no es un error: la página ya volvió al aviso.
+          if (current !== tracker) return;
           console.error('[probador]', err);
           reset(TRACKING_ERROR);
           return;
         }
+        if (current !== tracker) return;
         say('');
         nextFrame();
         fpsTimer = setInterval(showFps, 500);
