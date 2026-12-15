@@ -30,3 +30,7 @@ blob-report/
 
 # Assets de MediaPipe generados en el setup
 **/public/mediapipe/
+
+# Claves privadas (por ejemplo, la de la GitHub App de release): nunca van al repo
+*.pem
+*.key
