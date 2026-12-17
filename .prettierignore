@@ -7,3 +7,6 @@ coverage/
 **/playwright-report/
 **/test-results/
 **/public/mediapipe/
+
+# Lo escribe y reescribe release-please en cada release
+CHANGELOG.md
